@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Dino Feeding Party!</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: #2a1f4a;
+    font-family: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", sans-serif;
+    color: #3b2a14; user-select: none; -webkit-user-select: none;
+    touch-action: none;
+  }
+  #wrap { display: flex; flex-direction: column; align-items: center; height: 100%; }
+  #topbar, #kidbar {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; padding: 6px 10px; flex-wrap: wrap;
+  }
+  #topbar { background: linear-gradient(#ffd34d, #ffb627); border-bottom: 4px solid #c97d00; }
+  #kidbar { background: linear-gradient(#8fe07a, #5fbf4a); border-top: 4px solid #3c8a2c; }
+  .title { font-size: 22px; font-weight: bold; color: #7a2e00; text-shadow: 2px 2px 0 #fff3b0; margin-right: 8px; }
+  .pill {
+    background: #fff8e1; border: 3px solid #7a4a00; border-radius: 999px;
+    padding: 3px 12px; font-size: 17px; font-weight: bold; white-space: nowrap;
+  }
+  #eggbar { width: 90px; height: 12px; background: #e8d9b0; border-radius: 8px; display: inline-block; vertical-align: middle; overflow: hidden; border: 2px solid #7a4a00; }
+  #eggfill { height: 100%; width: 0; background: linear-gradient(90deg,#ff7ac6,#ffb347); transition: width .3s; }
+  button {
+    font-family: inherit; cursor: pointer; border-radius: 14px; border: 3px solid #3b2a14;
+    background: #fff; font-size: 16px; font-weight: bold; padding: 4px 10px;
+    box-shadow: 0 3px 0 #3b2a14; transition: transform .08s;
+  }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #3b2a14; }
+  .kidbtn { display: flex; align-items: center; gap: 6px; background: #fffbe8; }
+  .kidbtn canvas { width: 34px; height: 34px; }
+  .kidbtn.active { background: #ffe14d; outline: 4px solid #ff5fa2; }
+  #game { display: block; background: #9be7ff; border-left: 4px solid #3b2a14; border-right: 4px solid #3b2a14; cursor: pointer; }
+  #banner {
+    position: fixed; left: 50%; top: 70px; transform: translateX(-50%) scale(0);
+    background: #fff; border: 4px solid #3b2a14; border-radius: 20px; padding: 10px 22px;
+    font-size: 24px; font-weight: bold; color: #c2185b; text-align: center;
+    box-shadow: 0 6px 0 #3b2a14; transition: transform .25s cubic-bezier(.3,1.6,.6,1);
+    pointer-events: none; z-index: 5; max-width: 90vw;
+  }
+  #banner.show { transform: translateX(-50%) scale(1); }
+  #start {
+    position: fixed; inset: 0; background: rgba(42,31,74,.85); display: flex;
+    align-items: center; justify-content: center; z-index: 10; padding: 12px;
+  }
+  #card {
+    background: #fff8e1; border: 6px solid #3b2a14; border-radius: 28px; padding: 18px 24px;
+    max-width: 720px; width: 100%; text-align: center; box-shadow: 0 10px 0 #3b2a14;
+    max-height: 95vh; overflow: auto;
+  }
+  #card h1 { margin: 4px 0 6px; font-size: 40px; color: #e64a19; text-shadow: 3px 3px 0 #ffd34d; }
+  #card p { font-size: 18px; margin: 8px 0; line-height: 1.35; }
+  #pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px 0; }
+  .pickbtn { display: flex; flex-direction: column; align-items: center; padding: 8px 10px; width: 110px; background: #fff; }
+  .pickbtn canvas { width: 80px; height: 80px; }
+  .pickbtn:hover { background: #ffe14d; }
+  .how { text-align: left; display: inline-block; font-size: 17px; margin: 0; padding-left: 22px; }
+  .how li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="topbar">
+    <span class="title">🦖 Dino Feeding Party!</span>
+    <span class="pill">⭐ <span id="stars">0</span></span>
+    <span class="pill">🍗 Fed: <span id="fed">0</span></span>
+    <span class="pill">🥚 Next egg <span id="eggbar"><span id="eggfill"></span></span></span>
+    <span class="pill">🦕 <span id="dinocount">4</span>/10</span>
+    <button id="mute">🔊</button>
+    <button id="help">❓</button>
+  </div>
+  <canvas id="game"></canvas>
+  <div id="kidbar"></div>
+</div>
+<div id="banner"></div>
+
+<div id="start">
+  <div id="card">
+    <h1>Dino Feeding Party!</h1>
+    <p>The dinosaurs are <b>HUNGRY!</b> Help Amelia and her friends feed them.<br>Levi the cat will come along too! 🐱</p>
+    <ol class="how">
+      <li><b>Tap the ground</b> (or use the arrow keys) to walk.</li>
+      <li>Walk to a <b>food patch</b> on the left to pick up food.</li>
+      <li>Look at the <b>bubble</b> above each dinosaur to see what it wants.</li>
+      <li>Walk to the dinosaur to feed it. <b>CHOMP!</b></li>
+      <li>Feed dinosaurs to hatch <b>eggs</b> and meet new dinos!</li>
+      <li>Tap <b>Levi</b> to hear him meow. Tap a friend's button at the bottom to play as them.</li>
+    </ol>
+    <p><b>Who do you want to be?</b></p>
+    <div id="pick"></div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  DINO FEEDING PARTY!  -  made for Amelia
+//  Want to change how someone looks? Edit the KIDS list just below!
+//  Hair styles you can use: long, short, pony, curly, pigtails, bun
+// =====================================================================
+const KIDS = [
+  { name: 'Amelia', hair: '#7a4a24', style: 'long',     shirt: '#ff5fa2', pants: '#4b5bd6', skin: '#f6cfa8', shoes: '#ffffff' },
+  { name: 'Tyler',  hair: '#3a2414', style: 'short',    shirt: '#2fa84f', pants: '#34406b', skin: '#f6cfa8', shoes: '#e53935' },
+  { name: 'Olivia', hair: '#f2c14e', style: 'pony',     shirt: '#9b5de5', pants: '#2b7bb9', skin: '#f6cfa8', shoes: '#ffd34d' },
+  { name: 'Kayla',  hair: '#1f1a17', style: 'curly',    shirt: '#ff8c1a', pants: '#6a3fa0', skin: '#f6cfa8', shoes: '#ffffff' },
+  { name: 'Esme',   hair: '#c0502a', style: 'pigtails', shirt: '#22b8cf', pants: '#e05297', skin: '#f6cfa8', shoes: '#7b4bd6' },
+];
+
+const W = 1200, H = 720;
+const FEEDS_PER_EGG = 3;
+
+const FOODS = {
+  chicken:  'Chicken',
+  sheep:    'Sheep',
+  carrot:   'Carrot',
+  cabbage:  'Cabbage',
+  broccoli: 'Broccoli',
+  pumpkin:  'Pumpkin',
+};
+const STATIONS = ['chicken', 'sheep', 'carrot', 'cabbage', 'broccoli', 'pumpkin'].map((food, i) => ({
+  food, x: 85, y: 268 + i * 76, w: 140, h: 68,
+  name: { chicken: 'Chicken Coop', sheep: 'Sheep Field', carrot: 'Carrots', cabbage: 'Cabbages', broccoli: 'Broccoli', pumpkin: 'Pumpkins' }[food],
+}));
+
+const DINO_TYPES = {
+  trex:   { name: 'T-Rex',           kind: 'trex',   body: '#5cb85c', belly: '#d4efa9', spot: '#3e8e41', scale: 1.05, diet: ['chicken', 'sheep'],             bx: 72,  by: -185 },
+  trike:  { name: 'Triceratops',     kind: 'trike',  body: '#f39c4a', belly: '#ffe0b5', spot: '#d36f1f', scale: 1,    diet: ['cabbage', 'carrot', 'pumpkin'],  bx: 92,  by: -135 },
+  ptero:  { name: 'Pterodactyl',     kind: 'ptero',  body: '#e86a5c', belly: '#ffc9bf', spot: '#a8402f', scale: 1,    diet: ['chicken'],                       bx: 0,   by: 0 },
+  stego:  { name: 'Stegosaurus',     kind: 'stego',  body: '#7fb3e8', belly: '#dceefd', spot: '#ff8a5c', scale: 1,    diet: ['carrot', 'broccoli'],            bx: 88,  by: -150 },
+  bronto: { name: 'Brachiosaurus',   kind: 'bronto', body: '#a78bdb', belly: '#e9defa', spot: '#7d62b5', scale: 1,    diet: ['broccoli', 'cabbage'],           bx: 118, by: -265 },
+  raptor: { name: 'Velociraptor',    kind: 'raptor', body: '#e5c24a', belly: '#fff3c4', spot: '#a6801c', scale: 0.78, diet: ['chicken'],                       bx: 72,  by: -185 },
+  ankylo: { name: 'Ankylosaurus',    kind: 'ankylo', body: '#a8835c', belly: '#ead9c2', spot: '#6d5238', scale: 1,    diet: ['pumpkin', 'carrot'],             bx: 88,  by: -110 },
+  spino:  { name: 'Spinosaurus',     kind: 'spino',  body: '#4aa3a1', belly: '#c6efec', spot: '#ff7a59', scale: 1,    diet: ['sheep', 'chicken'],              bx: 80,  by: -200 },
+  para:   { name: 'Parasaurolophus', kind: 'para',   body: '#f07fb0', belly: '#ffdcea', spot: '#c4507f', scale: 1,    diet: ['pumpkin', 'broccoli', 'cabbage'],bx: 88,  by: -200 },
+};
+
+// The first 4 are there at the start. The rest hatch from eggs!
+const SLOTS = [
+  { type: 'trex',   pet: 'Rexy',   x: 330,  y: 395 },
+  { type: 'trike',  pet: 'Trixie', x: 330,  y: 615 },
+  { type: 'ptero',  pet: 'Petra',  x: 1110, y: 395 },
+  { type: 'stego',  pet: 'Spike',  x: 545,  y: 615 },
+  { type: 'bronto', pet: 'Bronty', x: 545,  y: 395 },
+  { type: 'raptor', pet: 'Zippy',  x: 755,  y: 615 },
+  { type: 'ankylo', pet: 'Tank',   x: 755,  y: 395 },
+  { type: 'spino',  pet: 'Sunny',  x: 955,  y: 615 },
+  { type: 'para',   pet: 'Toots',  x: 955,  y: 395 },
+  { type: 'ptero',  pet: 'Pip',    x: 1110, y: 640, colors: { body: '#5c8de8', belly: '#cfe0ff', spot: '#3355a8' } },
+];
+
+// ---------------------------------------------------------------- setup
+const canvas = document.getElementById('game');
+let ctx = canvas.getContext('2d');
+let viewScale = 1;
+function resize() {
+  const top = document.getElementById('topbar').offsetHeight;
+  const bot = document.getElementById('kidbar').offsetHeight;
+  const availW = window.innerWidth - 8, availH = window.innerHeight - top - bot;
+  viewScale = Math.max(0.2, Math.min(availW / W, availH / H));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.style.width = Math.floor(W * viewScale) + 'px';
+  canvas.style.height = Math.floor(H * viewScale) + 'px';
+  canvas.width = Math.floor(W * viewScale * dpr);
+  canvas.height = Math.floor(H * viewScale * dpr);
+  ctx.setTransform(viewScale * dpr, 0, 0, viewScale * dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const OUT = '#3b2a14';
+
+// ---------------------------------------------------------------- sound
+let audio = null, muted = false;
+function ac() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } }
+  if (audio && audio.state === 'suspended') audio.resume();
+  return audio;
+}
+function tone(f1, f2, dur, type = 'sine', vol = 0.2, delay = 0) {
+  if (muted) return; const a = ac(); if (!a) return;
+  const t0 = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t0);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+const SFX = {
+  pickup: () => { tone(500, 900, 0.12, 'square', 0.08); tone(900, 1300, 0.1, 'square', 0.06, 0.08); },
+  chomp:  () => { tone(220, 90, 0.12, 'sawtooth', 0.15); tone(200, 80, 0.12, 'sawtooth', 0.15, 0.16); tone(660, 990, 0.15, 'triangle', 0.12, 0.34); },
+  no:     () => { tone(300, 200, 0.18, 'triangle', 0.15); tone(250, 160, 0.22, 'triangle', 0.15, 0.2); },
+  meow:   () => { tone(650, 900, 0.12, 'triangle', 0.15); tone(900, 520, 0.35, 'triangle', 0.15, 0.12); },
+  hatch:  () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f * 1.01, 0.18, 'square', 0.07, i * 0.1)); },
+  roar:   () => { tone(160, 70, 0.6, 'sawtooth', 0.12); },
+  tap:    () => { tone(800, 600, 0.05, 'sine', 0.06); },
+};
+
+// ---------------------------------------------------------------- drawing helpers
+function ell(x, y, rx, ry, rot, fill, stroke = true, lw = 3) {
+  ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot || 0, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = OUT; ctx.stroke(); }
+}
+function rrPath(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function rr(x, y, w, h, r, fill, stroke = true, lw = 3) {
+  rrPath(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = OUT; ctx.stroke(); }
+}
+function poly(pts, fill, stroke = true, lw = 3) {
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = OUT; ctx.stroke(); }
+}
+function fatLine(pts, w, color, curve = true) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const pass of [0, 1]) {
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    if (curve && pts.length === 3) ctx.quadraticCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1]);
+    else for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.lineWidth = pass ? w : w + 6; ctx.strokeStyle = pass ? color : OUT; ctx.stroke();
+  }
+}
+function eye(x, y, r, happy, blink, look = 0.3) {
+  if (happy) { ctx.beginPath(); ctx.arc(x, y + 2, r * 0.8, Math.PI * 1.1, Math.PI * 1.9); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke(); return; }
+  if (blink) { ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke(); return; }
+  ell(x, y, r, r, 0, '#fff', true, 2.5);
+  ell(x + r * look, y, r * 0.55, r * 0.6, 0, '#1b1b1b', false);
+  ell(x + r * look + r * 0.2, y - r * 0.25, r * 0.18, r * 0.18, 0, '#fff', false);
+}
+function text(str, x, y, size = 18, fill = '#fff', stroke = OUT, align = 'center') {
+  ctx.font = `bold ${size}px "Comic Sans MS", "Chalkboard SE", "Comic Neue", sans-serif`;
+  ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (stroke) { ctx.lineWidth = Math.max(3, size / 5); ctx.strokeStyle = stroke; ctx.strokeText(str, x, y); }
+  ctx.fillStyle = fill; ctx.fillText(str, x, y);
+}
+function heart(x, y, s, color = '#ff4d8d') {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.beginPath(); ctx.moveTo(0, 6);
+  ctx.bezierCurveTo(-14, -4, -8, -16, 0, -8); ctx.bezierCurveTo(8, -16, 14, -4, 0, 6);
+  ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 2 / s; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.restore();
+}
+function star(x, y, r, color = '#ffd34d', rot = 0) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2; const rr2 = i % 2 ? r * 0.45 : r; pts.push([x + Math.cos(a) * rr2, y + Math.sin(a) * rr2]); }
+  poly(pts, color, true, 2);
+}
+
+// ---------------------------------------------------------------- food art
+function drawFood(type, x, y, s = 1, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  if (type === 'chicken') {
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#e08a00';
+    ctx.beginPath(); ctx.moveTo(-4, 8); ctx.lineTo(-5, 16); ctx.moveTo(4, 8); ctx.lineTo(5, 16); ctx.stroke();
+    ell(-10, 0, 7, 9, -0.6, '#fff');                 // tail
+    ell(0, 2, 13, 11, 0, '#fff');                     // body
+    ell(9, -9, 8, 8, 0, '#fff');                      // head
+    poly([[10, -18], [13, -22], [15, -17], [18, -20], [17, -14]], '#e53935', true, 2); // comb
+    poly([[16, -10], [24, -8], [16, -6]], '#ffb300', true, 2);                         // beak
+    ell(17, -3, 2.5, 3.5, 0, '#e53935', false);       // wattle
+    ell(10, -10, 1.8, 1.8, 0, '#1b1b1b', false);
+    ell(-1, 3, 6, 4, -0.3, '#eee', true, 2);          // wing
+  } else if (type === 'sheep') {
+    ctx.fillStyle = '#2b2b2b';
+    rr(-9, 6, 4, 11, 2, '#2b2b2b', false); rr(5, 6, 4, 11, 2, '#2b2b2b', false);
+    const puffs = [[-10, -2], [-3, -7], [5, -6], [10, 0], [3, 5], [-6, 5], [0, -1]];
+    for (const [px, py] of puffs) ell(px, py, 8, 8, 0, '#fff', true, 2);
+    for (const [px, py] of puffs) ell(px, py, 7, 7, 0, '#fff', false);
+    ell(14, -6, 6, 7, 0.2, '#2b2b2b', true, 2);       // face
+    ell(11, -12, 4, 2, -0.5, '#2b2b2b', false);       // ear
+    ell(16, -7, 1.6, 1.6, 0, '#fff', false);
+  } else if (type === 'carrot') {
+    ctx.lineWidth = 4; ctx.strokeStyle = '#2e9e3a'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(-6, -20); ctx.moveTo(0, -10); ctx.lineTo(0, -22); ctx.moveTo(0, -10); ctx.lineTo(6, -20); ctx.stroke();
+    poly([[-8, -10], [8, -10], [1, 16], [-1, 16]], '#ff8a1f', true, 2.5);
+    ctx.lineWidth = 2; ctx.strokeStyle = '#c45d00';
+    ctx.beginPath(); ctx.moveTo(-4, -3); ctx.lineTo(1, -3); ctx.moveTo(-1, 4); ctx.lineTo(3, 4); ctx.stroke();
+  } else if (type === 'cabbage') {
+    ell(0, 0, 15, 14, 0, '#8bd35a');
+    ell(0, 1, 10, 10, 0, '#b6ec84', true, 2);
+    ctx.lineWidth = 2; ctx.strokeStyle = '#4d9a2a';
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.quadraticCurveTo(-5, 0, 0, 9); ctx.moveTo(-7, -4); ctx.quadraticCurveTo(0, 0, 7, -4); ctx.stroke();
+  } else if (type === 'broccoli') {
+    poly([[-4, 2], [4, 2], [6, 16], [-6, 16]], '#b5dc7a', true, 2.5);
+    for (const [px, py, r] of [[-8, -4, 8], [8, -4, 8], [0, -10, 9], [0, 0, 8]]) ell(px, py, r, r, 0, '#2f9e44', true, 2.5);
+    for (const [px, py, r] of [[-8, -4, 8], [8, -4, 8], [0, -10, 9], [0, 0, 8]]) ell(px, py, r - 1.5, r - 1.5, 0, '#2f9e44', false);
+  } else if (type === 'pumpkin') {
+    rr(-2, -18, 5, 8, 2, '#6d4c1e', true, 2);
+    ell(-8, 0, 9, 12, 0, '#ff8f1f'); ell(8, 0, 9, 12, 0, '#ff8f1f'); ell(0, 0, 9, 13, 0, '#ffa040');
+  }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- kids
+function drawKid(k, x, y, phase, moving, carrying, s = 1, wave = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * k.face, s);
+  const sw = moving ? Math.sin(phase) * 7 : 0;
+  const bob = moving ? -Math.abs(Math.sin(phase)) * 3 : 0;
+  ctx.translate(0, bob);
+  // shadow
+  if (s === 1) { ctx.save(); ctx.globalAlpha = 0.18; ell(0, -bob + 1, 20, 6, 0, '#000', false); ctx.restore(); }
+  // back hair (long styles)
+  const hairBack = () => {
+    if (k.style === 'long') rr(-17, -78, 34, 40, 14, k.hair);
+    if (k.style === 'pony') { ell(-18, -60, 7, 16, 0.4 + Math.sin(phase) * 0.1, k.hair); }
+  };
+  hairBack();
+  // legs
+  rr(-10 + sw * 0.5, -28, 9, 26, 4, k.pants); rr(2 - sw * 0.5, -28, 9, 26, 4, k.pants);
+  ell(-6 + sw * 0.5, -2, 7, 4, 0, k.shoes, true, 2.5); ell(7 - sw * 0.5, -2, 7, 4, 0, k.shoes, true, 2.5);
+  // body
+  rr(-14, -52, 28, 28, 9, k.shirt);
+  // arms
+  if (carrying) {
+    rr(-18, -50, 8, 14, 4, k.shirt, true, 2.5); rr(10, -50, 8, 14, 4, k.shirt, true, 2.5);
+    ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.strokeStyle = k.skin;
+    ell(-14, -64, 4, 4, 0, k.skin, true, 2); ell(14, -64, 4, 4, 0, k.skin, true, 2);
+  } else if (wave > 0) {
+    rr(-19, -50 + sw * 0.3, 8, 20, 4, k.shirt, true, 2.5); ell(-15, -28 + sw * 0.3, 4.5, 4.5, 0, k.skin, true, 2);
+    ctx.save(); ctx.translate(14, -48); ctx.rotate(-2.4 + Math.sin(wave * 14) * 0.4);
+    rr(-4, 0, 8, 20, 4, k.shirt, true, 2.5); ell(0, 22, 4.5, 4.5, 0, k.skin, true, 2); ctx.restore();
+  } else {
+    rr(-19, -50 - sw * 0.3, 8, 20, 4, k.shirt, true, 2.5); ell(-15, -28 - sw * 0.3, 4.5, 4.5, 0, k.skin, true, 2);
+    rr(11, -50 + sw * 0.3, 8, 20, 4, k.shirt, true, 2.5); ell(15, -28 + sw * 0.3, 4.5, 4.5, 0, k.skin, true, 2);
+  }
+  // head
+  ell(0, -70, 17, 17, 0, k.skin);
+  // hair front
+  ctx.fillStyle = k.hair; ctx.strokeStyle = OUT; ctx.lineWidth = 3;
+  if (k.style === 'curly') {
+    for (const [hx, hy] of [[-14, -76], [-8, -86], [2, -89], [11, -84], [16, -74], [-17, -66], [17, -64]]) ell(hx, hy, 8, 8, 0, k.hair, true, 2.5);
+    for (const [hx, hy] of [[-14, -76], [-8, -86], [2, -89], [11, -84], [16, -74]]) ell(hx, hy, 7, 7, 0, k.hair, false);
+  } else {
+    ctx.beginPath(); ctx.arc(0, -72, 18, Math.PI * 1.0, Math.PI * 2.0); ctx.quadraticCurveTo(10, -76, 2, -80); ctx.quadraticCurveTo(-8, -72, -18, -72); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (k.style === 'long') { rr(-19, -76, 8, 30, 4, k.hair, true, 2.5); rr(11, -76, 8, 30, 4, k.hair, true, 2.5); }
+    if (k.style === 'pigtails') { ell(-21, -66, 7, 11, 0.3, k.hair); ell(21, -66, 7, 11, -0.3, k.hair); ell(-17, -73, 3, 3, 0, '#ff5fa2', true, 1.5); ell(17, -73, 3, 3, 0, '#ff5fa2', true, 1.5); }
+    if (k.style === 'bun') ell(0, -92, 9, 8, 0, k.hair);
+    if (k.style === 'pony') ell(-16, -78, 4, 4, 0, '#ffd34d', true, 2);
+  }
+  // face
+  ell(5, -70, 2.6, 3, 0, '#1b1b1b', false); ell(-5, -70, 2.6, 3, 0, '#1b1b1b', false);
+  ell(6, -71, 0.9, 0.9, 0, '#fff', false); ell(-4, -71, 0.9, 0.9, 0, '#fff', false);
+  ctx.globalAlpha = 0.45; ell(10, -64, 3.5, 2.2, 0, '#ff6b8b', false); ell(-10, -64, 3.5, 2.2, 0, '#ff6b8b', false); ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(0, -65, 5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.restore();
+  if (carrying) drawFood(carrying, x, y - 98 * s + bob, 1.1 * s);
+}
+// ---------------------------------------------------------------- Levi the cat
+function drawCat(c, t) {
+  ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.face, 1);
+  ctx.globalAlpha = 0.18; ell(0, 1, 18, 5, 0, '#000', false); ctx.globalAlpha = 1;
+  const moving = c.moving, sw = moving ? Math.sin(t * 16) * 4 : 0;
+  const sleeping = c.sleep > 0;
+  // tail
+  ctx.lineCap = 'round';
+  const tw = Math.sin(t * 3) * 6;
+  ctx.lineWidth = 9; ctx.strokeStyle = OUT; ctx.beginPath(); ctx.moveTo(-14, -12); ctx.quadraticCurveTo(-30, -16 + tw, -26, -34 + tw); ctx.stroke();
+  ctx.lineWidth = 5; ctx.strokeStyle = '#1e1e24'; ctx.beginPath(); ctx.moveTo(-14, -12); ctx.quadraticCurveTo(-30, -16 + tw, -26, -34 + tw); ctx.stroke();
+  if (sleeping) {
+    ell(0, -9, 19, 10, 0, '#1e1e24');
+    ell(13, -12, 10, 9, 0, '#1e1e24');
+    ell(16, -8, 6, 4, 0, '#fff', false);
+    poly([[6, -18], [8, -27], [13, -19]], '#1e1e24', true, 2); poly([[15, -19], [20, -27], [21, -16]], '#1e1e24', true, 2);
+    ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(11, -14); ctx.lineTo(15, -14); ctx.moveTo(18, -14); ctx.lineTo(22, -14); ctx.stroke();
+  } else {
+    // legs with white paws
+    for (const [lx, off] of [[-10, sw], [-3, -sw], [7, -sw], [13, sw]]) { rr(lx - 2.5 + off * 0.3, -12, 6, 12, 3, '#1e1e24', true, 2); ell(lx + 0.5 + off * 0.3, -1, 4, 2.5, 0, '#fff', true, 1.5); }
+    ell(0, -15, 17, 9, 0, '#1e1e24');            // body
+    ell(10, -13, 6, 6, 0, '#fff', false);         // white chest
+    // head
+    ctx.save(); ctx.translate(15, -27);
+    if (c.meow > 0) ctx.rotate(-0.25);
+    poly([[-9, -4], [-8, -15], [-2, -8]], '#1e1e24', true, 2); poly([[2, -8], [8, -15], [9, -3]], '#1e1e24', true, 2);
+    poly([[-7, -6], [-6.5, -12], [-3.5, -8]], '#ff9bb3', false); poly([[3.5, -8], [6.5, -12], [7, -5]], '#ff9bb3', false);
+    ell(0, 0, 11, 10, 0, '#1e1e24');
+    // white tuxedo muzzle
+    ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(-6, 6); ctx.quadraticCurveTo(0, 10, 6, 6); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill();
+    ell(-4, -2, 2.5, 3, 0, '#9be564', false); ell(4, -2, 2.5, 3, 0, '#9be564', false);
+    ell(-4, -2, 1, 2.4, 0, '#111', false); ell(4, -2, 1, 2.4, 0, '#111', false);
+    poly([[-1.5, 2], [1.5, 2], [0, 4]], '#ff7aa2', false);
+    if (c.meow > 0) ell(0, 6, 2.5, 2.5, 0, '#c2185b', false);
+    ctx.lineWidth = 1.2; ctx.strokeStyle = '#ddd';
+    ctx.beginPath(); ctx.moveTo(4, 3); ctx.lineTo(16, 1); ctx.moveTo(4, 4); ctx.lineTo(16, 6); ctx.moveTo(-4, 3); ctx.lineTo(-16, 1); ctx.moveTo(-4, 4); ctx.lineTo(-16, 6); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+  if (sleeping) text('z', c.x + 22 + Math.sin(t * 2) * 3, c.y - 38 - (t * 10 % 12), 14, '#fff');
+  text('Levi', c.x, c.y + 12, 13, '#fff');
+}
+
+// ---------------------------------------------------------------- dinosaurs
+function drawBiped(d, T, t, o) {
+  const happy = d.happy > 0, chomp = d.chomp > 0;
+  const bob = happy ? -Math.abs(Math.sin(t * 9)) * 10 : Math.sin(t * 2 + d.ph) * 2;
+  const lg = happy ? Math.sin(t * 9) * 5 : 0;
+  const tailW = Math.sin(t * 3 + d.ph) * 7;
+  // sail (spino)
+  if (o.sail) {
+    ctx.beginPath(); ctx.moveTo(-45, -95 + bob);
+    ctx.bezierCurveTo(-40, -175 + bob, 30, -185 + bob, 35, -105 + bob); ctx.closePath();
+    ctx.fillStyle = T.spot; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.lineWidth = 2; for (let i = -30; i <= 25; i += 13) { ctx.beginPath(); ctx.moveTo(i, -100 + bob); ctx.lineTo(i + 2, -150 + bob + Math.abs(i) * 0.6); ctx.stroke(); }
+  }
+  // tail
+  ctx.beginPath(); ctx.moveTo(-30, -102 + bob);
+  ctx.quadraticCurveTo(-95, -95 + bob + tailW * 0.4, -150, -62 + tailW);
+  ctx.quadraticCurveTo(-90, -62 + bob, -25, -58 + bob); ctx.closePath();
+  ctx.fillStyle = T.body; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+  // back leg
+  rr(-28 - lg, -52, 22, 50, 10, shade(T.body, -25)); ell(-17 - lg, -3, 16, 6, 0, shade(T.body, -25));
+  // body
+  ell(0, -82 + bob, 56, 40, -0.35, T.body);
+  ell(16, -72 + bob, 30, 24, -0.4, T.belly, false);
+  if (o.stripes) { ctx.lineWidth = 5; ctx.strokeStyle = T.spot; for (let i = -30; i < 20; i += 14) { ctx.beginPath(); ctx.moveTo(i, -115 + bob); ctx.lineTo(i - 6, -95 + bob); ctx.stroke(); } }
+  else { ell(-25, -98 + bob, 7, 5, 0, T.spot, false); ell(-8, -108 + bob, 6, 4, 0, T.spot, false); ell(-38, -80 + bob, 5, 4, 0, T.spot, false); }
+  // front leg
+  rr(-2 + lg, -55, 24, 53, 10, T.body); ell(10 + lg, -3, 17, 6, 0, T.body);
+  ctx.fillStyle = '#fff'; for (const cx of [20, 26]) { ctx.beginPath(); ctx.moveTo(cx + lg, -6); ctx.lineTo(cx + 5 + lg, -3); ctx.lineTo(cx + lg, 0); ctx.fill(); }
+  // tiny arm
+  ctx.save(); ctx.translate(38, -84 + bob); ctx.rotate(happy ? Math.sin(t * 12) * 0.6 : 0.3);
+  rr(-4, 0, 9, 22, 4, T.body, true, 2.5); ctx.restore();
+  // head
+  const hx = 40, hy = -132 + bob;
+  const snout = o.snout || 0;
+  const open = chomp ? (Math.sin(d.chomp * 18) > 0 ? 14 : 3) : (happy ? 6 : 0);
+  // lower jaw
+  ctx.save(); ctx.translate(hx + 5, hy + 14); ctx.rotate(open * 0.025);
+  rr(0, -4, 62 + snout, 16, 7, T.belly); ctx.restore();
+  // upper head
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(-open * 0.012);
+  rrPath(-12, -28, 84 + snout, 44, 18); ctx.fillStyle = T.body; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+  // teeth
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.5;
+  for (let i = 0; i < 5; i++) { const tx = 22 + i * (9 + snout / 6); ctx.beginPath(); ctx.moveTo(tx, 15); ctx.lineTo(tx + 4, 22); ctx.lineTo(tx + 8, 15); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  if (o.crest) { poly([[0, -26], [8, -40], [18, -27]], T.spot, true, 2.5); poly([[14, -27], [24, -38], [32, -27]], T.spot, true, 2.5); }
+  ell(66 + snout, -12, 3, 2, 0, OUT, false);
+  ctx.globalAlpha = 0.4; ell(40, 6, 7, 4, 0, '#ff6b8b', false); ctx.globalAlpha = 1;
+  eye(20, -10, 10, happy, d.blink > 0);
+  ctx.beginPath(); ctx.moveTo(8, -22); ctx.lineTo(30, -24); ctx.lineWidth = 4; ctx.strokeStyle = OUT; ctx.stroke(); // brow
+  ctx.restore();
+}
+
+function drawQuad(d, T, t, o) {
+  const happy = d.happy > 0, chomp = d.chomp > 0;
+  const bob = happy ? -Math.abs(Math.sin(t * 8)) * 8 : Math.sin(t * 2 + d.ph) * 1.5;
+  const lg = happy ? Math.sin(t * 8) * 4 : 0;
+  const tailW = Math.sin(t * 2.5 + d.ph) * 6;
+  const brx = o.brx || 66, bry = o.bry || 38, legH = o.legH || 40, by = -legH - bry * 0.55 + bob;
+  const dark = shade(T.body, -25);
+  // tail
+  ctx.beginPath(); ctx.moveTo(-brx * 0.7, by - bry * 0.4);
+  ctx.quadraticCurveTo(-brx - 40, by - 5 + tailW * 0.3, -brx - (o.tailLen || 70), by + 25 + tailW);
+  ctx.quadraticCurveTo(-brx - 20, by + 18, -brx * 0.6, by + bry * 0.5); ctx.closePath();
+  ctx.fillStyle = T.body; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+  if (o.club) { const tx = -brx - (o.tailLen || 70), ty = by + 25 + tailW; ell(tx - 6, ty, 16, 12, 0, T.spot); }
+  if (o.tailSpikes) { const tx = -brx - (o.tailLen || 70), ty = by + 25 + tailW; poly([[tx + 10, ty - 4], [tx - 8, ty - 26], [tx + 2, ty - 6]], '#fff8e1', true, 2); poly([[tx + 22, ty - 10], [tx + 10, ty - 34], [tx + 16, ty - 10]], '#fff8e1', true, 2); }
+  // back legs (far side)
+  rr(-brx * 0.55 - lg, by + 5, 22, -by - 3, 9, dark); rr(brx * 0.35 + lg, by + 5, 22, -by - 3, 9, dark);
+  // plates
+  if (o.plates) {
+    const n = 6;
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (0.92 - i * 0.14); const px = Math.cos(a) * brx * 0.85, py = by - Math.sin(a) * bry * 0.95;
+      const sz = 22 - Math.abs(i - 2.5) * 4;
+      poly([[px - sz * 0.6, py + 6], [px - sz * 0.3, py - sz], [px + sz * 0.3, py - sz * 1.1], [px + sz * 0.6, py + 6]], i % 2 ? T.spot : shade(T.spot, 15), true, 2.5);
+    }
+  }
+  // body
+  ell(0, by, brx, bry, 0, T.body);
+  ell(8, by + bry * 0.45, brx * 0.65, bry * 0.4, 0, T.belly, false);
+  if (o.armor) {
+    ctx.fillStyle = T.spot;
+    for (let i = -3; i <= 3; i++) { const px = i * brx * 0.24; const py = by - bry * Math.sqrt(Math.max(0, 1 - (px / brx) ** 2)) + 6; poly([[px - 8, py + 3], [px, py - 12], [px + 8, py + 3]], '#f1e3c8', true, 2); }
+    for (let i = -2; i <= 2; i++) ell(i * 22, by - 8, 7, 5, 0, T.spot, true, 2);
+  } else {
+    ell(-brx * 0.4, by - bry * 0.4, 8, 5, 0, T.spot, false); ell(-brx * 0.1, by - bry * 0.6, 7, 5, 0, T.spot, false); ell(brx * 0.25, by - bry * 0.45, 6, 4, 0, T.spot, false);
+  }
+  // front legs (near side)
+  rr(-brx * 0.45 + lg, by + 8, 24, -by - 6, 10, T.body); rr(brx * 0.45 - lg, by + 8, 24, -by - 6, 10, T.body);
+  ctx.fillStyle = '#fff8e1'; for (const fx of [-brx * 0.45 + lg + 4, brx * 0.45 - lg + 4]) { for (let k = 0; k < 3; k++) ell(fx + k * 7 + 2, -3, 3, 2.5, 0, '#fff8e1', true, 1.5); }
+  // neck + head
+  const sx = brx * 0.75, sy = by - bry * 0.2;
+  const hx = o.head[0], hy = o.head[1] + bob;
+  const nw = o.neckW || 30;
+  if (o.neckLong) fatLine([[sx - 10, sy + 4], [sx + 10, hy + 40], [hx - 12, hy + 6]], nw, T.body);
+  else fatLine([[sx - 10, sy], [(sx + hx) / 2, (sy + hy) / 2 - 6], [hx - 8, hy]], nw, T.body);
+  if (o.neckLong) { ctx.fillStyle = T.spot; for (let i = 0; i < 4; i++) ell(sx + 5 + i * 3, sy - 30 - i * 30, 5, 4, 0, T.spot, false); }
+  if (o.frill) {
+    ctx.save(); ctx.translate(hx - 18, hy - 8);
+    ell(0, 0, 34, 38, -0.3, T.spot);
+    ctx.fillStyle = '#ffd34d'; for (let a = -2.2; a < 1.2; a += 0.45) ell(Math.cos(a) * 30, Math.sin(a) * 33, 4, 4, 0, '#ffd34d', true, 1.5);
+    ctx.restore();
+  }
+  if (o.crest) {
+    ctx.save(); ctx.translate(hx, hy - 10);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 18; ctx.strokeStyle = OUT; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-30, -30, -65, -42); ctx.stroke();
+    ctx.lineWidth = 12; ctx.strokeStyle = T.spot; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-30, -30, -65, -42); ctx.stroke();
+    ctx.restore();
+  }
+  const hr = o.headR || 22;
+  const open = chomp ? (Math.sin(d.chomp * 18) > 0 ? 1 : 0.2) : 0;
+  ell(hx + hr * 0.5, hy + hr * 0.3 + open * 7, hr * 1.05, hr * 0.45, 0.05, T.belly);
+  ell(hx, hy, hr * 1.35, hr, 0.1, T.body);
+  ell(hx + hr * 0.85, hy + 2, hr * 0.65, hr * 0.62, 0, T.body, false);
+  if (o.beak) poly([[hx + hr * 1.2, hy - 2], [hx + hr * 1.7, hy + 6], [hx + hr * 1.15, hy + 12]], '#f1e3c8', true, 2.5);
+  if (o.horns) {
+    poly([[hx + hr * 0.95, hy - hr * 0.55], [hx + hr * 1.2, hy - hr * 1.3], [hx + hr * 1.25, hy - hr * 0.5]], '#fff8e1', true, 2.5);
+    poly([[hx - 10, hy - hr * 0.8], [hx + 8, hy - hr * 2.3], [hx + 8, hy - hr * 0.75]], '#fff8e1', true, 2.5);
+  }
+  if (open > 0.5) ell(hx + hr * 0.8, hy + hr * 0.4, hr * 0.5, hr * 0.3, 0, '#7a1f3d', true, 2);
+  else { ctx.beginPath(); ctx.moveTo(hx + hr * 0.2, hy + hr * 0.45); ctx.quadraticCurveTo(hx + hr * 0.8, hy + hr * (happy ? 0.85 : 0.65), hx + hr * 1.3, hy + hr * 0.35); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
+  ctx.globalAlpha = 0.4; ell(hx + hr * 0.4, hy + hr * 0.25, 5, 3, 0, '#ff6b8b', false); ctx.globalAlpha = 1;
+  eye(hx - hr * 0.05, hy - hr * 0.3, Math.max(7, hr * 0.38), happy, d.blink > 0);
+  ell(hx + hr * 1.25, hy - 2, 2, 1.5, 0, OUT, false);
+}
+
+function drawPtero(d, T, t, px, py) {
+  const happy = d.happy > 0, flying = d.fly > 0;
+  const flap = flying ? Math.sin(t * 14) : (happy ? Math.sin(t * 10) * 0.8 : 0.25 + Math.max(0, Math.sin(t * 1.3 + d.ph)) * 0.35 * Math.sin(t * 9));
+  ctx.save(); ctx.translate(px, py); ctx.scale(d.face * T.scale * d.grow, T.scale * d.grow);
+  const wing = (offX, col) => {
+    const tipY = -10 - 58 * flap, tipX = -30 + offX;
+    ctx.beginPath(); ctx.moveTo(6 + offX, -6);
+    ctx.quadraticCurveTo(-8 + offX, -20 - 30 * flap, tipX, tipY);
+    ctx.quadraticCurveTo(-22 + offX, tipY * 0.3 + 6, -18 + offX, 6);
+    ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+  };
+  wing(14, shade(T.body, -25));
+  // legs
+  if (!flying) { ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.beginPath(); ctx.moveTo(-6, 10); ctx.lineTo(-8, 22); ctx.moveTo(4, 10); ctx.lineTo(5, 22); ctx.stroke(); }
+  ell(0, 2, 24, 14, -0.15, T.body);
+  ell(4, 6, 14, 7, -0.15, T.belly, false);
+  // head
+  poly([[14, -26], [-16, -46], [6, -16]], T.spot, true, 2.5);          // crest
+  const chompOpen = d.chomp > 0 && Math.sin(d.chomp * 18) > 0;
+  poly([[22, -14], [64, chompOpen ? -16 : -10], [24, -6]], '#ffd34d', true, 2.5);   // top beak
+  poly([[22, -8], [58, chompOpen ? 2 : -7], [22, -3]], '#ffb300', true, 2);          // bottom beak
+  ell(18, -15, 13, 11, 0, T.body);
+  eye(20, -18, 6, happy, d.blink > 0, 0.4);
+  wing(0, T.body);
+  ctx.restore();
+}
+
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) + amt, g = ((n >> 8) & 255) + amt, b = (n & 255) + amt;
+  r = clamp(r, 0, 255); g = clamp(g, 0, 255); b = clamp(b, 0, 255);
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+
+const QUAD_OPTS = {
+  trike:  { head: [95, -66], headR: 22, frill: true, horns: true, beak: true, brx: 64, bry: 36, legH: 36, neckW: 30 },
+  stego:  { head: [92, -52], headR: 16, plates: true, tailSpikes: true, brx: 66, bry: 40, legH: 38, neckW: 22, beak: true },
+  bronto: { head: [118, -232], headR: 18, neckLong: true, brx: 74, bry: 44, legH: 56, neckW: 28, tailLen: 90 },
+  ankylo: { head: [92, -40], headR: 18, armor: true, club: true, brx: 70, bry: 28, legH: 24, neckW: 26, beak: true },
+  para:   { head: [96, -146], headR: 18, crest: true, brx: 60, bry: 36, legH: 46, neckW: 24, beak: true },
+};
+
+function pteroPos(d) {
+  const perch = [d.x, d.y - 112];
+  if (d.fly <= 0) return perch;
+  const dur = d.flyDur, el = dur - d.fly, a = (el / dur) * Math.PI * 2;
+  const loop = [640 + Math.cos(a + Math.PI * 0) * 480 * (d.slot === 2 ? 1 : -1), 120 + Math.sin(a * 2) * 55];
+  const b = clamp(Math.min(el / 0.9, d.fly / 0.9), 0, 1);
+  const e = b * b * (3 - 2 * b);
+  return [perch[0] + (loop[0] - perch[0]) * e, perch[1] + (loop[1] - perch[1]) * e];
+}
+
+function drawRock(x, y) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.globalAlpha = 0.18; ell(0, 2, 50, 9, 0, '#000', false); ctx.globalAlpha = 1;
+  poly([[-48, 0], [-36, -55], [-22, -90], [0, -98], [24, -88], [38, -50], [48, 0]], '#a39588');
+  poly([[-22, -90], [0, -98], [24, -88], [10, -80], [-10, -82]], '#c4b8ab', true, 2);
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#6f6257';
+  ctx.beginPath(); ctx.moveTo(-20, -40); ctx.lineTo(-8, -50); ctx.moveTo(15, -20); ctx.lineTo(25, -35); ctx.stroke();
+  ctx.restore();
+}
+
+function drawDino(d, t) {
+  const T = d.T;
+  if (T.kind === 'ptero') {
+    drawRock(d.x, d.y);
+    const [px, py] = pteroPos(d);
+    drawPtero(d, T, t, px, py);
+    return;
+  }
+  ctx.save(); ctx.translate(d.x, d.y);
+  const sh = d.shake > 0 ? Math.sin(d.shake * 40) * 5 : 0;
+  ctx.globalAlpha = 0.18; ell(0, 2, 80 * T.scale, 12, 0, '#000', false); ctx.globalAlpha = 1;
+  ctx.translate(sh, 0);
+  ctx.scale(d.face * T.scale * d.grow, T.scale * d.grow);
+  if (T.kind === 'trex') drawBiped(d, T, t, {});
+  else if (T.kind === 'raptor') drawBiped(d, T, t, { stripes: true, crest: true, snout: 8 });
+  else if (T.kind === 'spino') drawBiped(d, T, t, { sail: true, snout: 26 });
+  else drawQuad(d, T, t, QUAD_OPTS[T.kind]);
+  ctx.restore();
+}
+
+function dinoHead(d) {
+  const T = d.T;
+  if (T.kind === 'ptero') { const [px, py] = pteroPos(d); return [px + d.face * 30, py - 12]; }
+  return [d.x + d.face * T.bx * T.scale * 0.85, d.y + T.by * T.scale * 0.75];
+}
+
+function drawBubble(d, t) {
+  if (!d.want || d.happy > 0 || d.grow < 1 || d.fly > 0) return;
+  let bx, by;
+  if (d.T.kind === 'ptero') { const [px, py] = pteroPos(d); bx = px; by = py - 75; }
+  else { bx = d.x + d.face * d.T.bx * d.T.scale * 0.7; by = d.y + d.T.by * d.T.scale - 30; }
+  by = Math.max(42, by);
+  const p = 1 + Math.sin(t * 4 + d.ph) * 0.06;
+  ctx.save(); ctx.translate(bx, by); ctx.scale(p, p);
+  ell(-6, 34, 6, 5, 0, '#fff', true, 2.5); ell(-12, 46, 3.5, 3, 0, '#fff', true, 2);
+  ell(0, 0, 32, 28, 0, '#fff', true, 3.5);
+  drawFood(d.want, 0, 2, 1.25, t);
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- world
+let stars = 0, fedCount = 0, nextSlot = 4, champion = false;
+const dinos = [];
+const kids = [];
+let player = null;
+const cat = { x: 200, y: 470, face: 1, moving: false, meow: 0, sleep: 0, idle: 0, sayT: rand(8, 15) };
+const particles = [], floaters = [], speech = [];
+let egg = null; // { slot, wobble, hatching }
+const clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 230 + rand(0, 100), y: rand(30, 140), s: rand(0.7, 1.3), v: rand(6, 14) }));
+const smoke = [];
+const flowers = [];
+let seed = 7; const srand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < 70; i++) flowers.push({ x: 170 + srand() * 1020, y: 225 + srand() * 490, c: ['#ff5fa2', '#ffd34d', '#ffffff', '#9b5de5', '#ff8c1a'][Math.floor(srand() * 5)], k: srand() < 0.5 ? 'f' : 'g' });
+
+function makeDino(i) {
+  const s = SLOTS[i]; const base = DINO_TYPES[s.type];
+  const T = { ...base, ...(s.colors || {}) };
+  const d = { slot: i, T, pet: s.pet, x: s.x, y: s.y, face: -1, want: pick(T.diet), happy: 0, chomp: 0, shake: 0, blink: 0, blinkT: rand(1, 4), ph: rand(0, 6), grow: 1, fly: 0, flyDur: 7, noCool: 0, roarT: rand(10, 30) };
+  dinos.push(d); return d;
+}
+for (let i = 0; i < 4; i++) makeDino(i);
+function setupEgg() { egg = nextSlot < SLOTS.length ? { slot: nextSlot, wobble: 0, hatching: 0 } : null; }
+setupEgg();
+
+KIDS.forEach((k, i) => {
+  kids.push({ ...k, x: 220 + (i % 3) * 70, y: 300 + i * 80, tx: null, ty: null, face: 1, phase: 0, moving: false, carrying: null, wave: 0, sayT: rand(4, 12), wanderT: rand(1, 4), isPlayer: false });
+});
+
+function say(who, str, dur = 2.2) {
+  for (let i = speech.length - 1; i >= 0; i--) if (speech[i].who === who) speech.splice(i, 1);
+  speech.push({ who, str, life: dur });
+}
+function floatText(str, x, y, color = '#ffd34d', size = 30) { floaters.push({ str, x, y, life: 1.4, max: 1.4, color, size }); }
+function burst(x, y, kind, n) { for (let i = 0; i < n; i++) particles.push({ x, y, vx: rand(-120, 120), vy: rand(-220, -60), life: rand(0.8, 1.4), kind, rot: rand(0, 6), s: rand(0.7, 1.3) }); }
+
+let bannerT = null;
+function banner(msg, ms = 2600) {
+  const b = document.getElementById('banner'); b.innerHTML = msg; b.classList.add('show');
+  clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), ms);
+}
+function updateHud() {
+  document.getElementById('stars').textContent = stars;
+  document.getElementById('fed').textContent = fedCount;
+  document.getElementById('dinocount').textContent = dinos.length;
+  const prog = egg ? (fedCount % FEEDS_PER_EGG) / FEEDS_PER_EGG : 1;
+  document.getElementById('eggfill').style.width = (egg ? prog * 100 : 100) + '%';
+}
+
+// ---------------------------------------------------------------- feeding logic
+function feed(kid, d) {
+  const food = kid.carrying;
+  kid.carrying = null;
+  d.chomp = 0.9; d.happy = rand(6, 9); d.want = null;
+  const [hx, hy] = dinoHead(d);
+  burst(hx, hy, 'heart', 10); burst(hx, hy, 'star', 6);
+  floatText('CHOMP!', hx, hy - 30, '#ffd34d', 34);
+  SFX.chomp();
+  stars += 1; fedCount += 1;
+  const yum = pick(['Yum yum!', 'Delicious!', 'Thank you!', 'Mmm, ' + FOODS[food].toLowerCase() + '!', 'More please!', 'So tasty!']);
+  setTimeout(() => say(d, yum, 2), 500);
+  if (kid.isPlayer) setTimeout(() => say(kid, pick(['Good dino!', 'Here you go!', 'Enjoy, ' + d.pet + '!', 'Yay!']), 1.6), 100);
+  if (d.T.kind === 'ptero') { d.fly = d.flyDur; }
+  if (Math.random() < 0.5) setTimeout(() => { say(cat, pick(['Purr...', 'Meow!', 'Mrrp!']), 1.5); cat.meow = 0.5; SFX.meow(); }, 900);
+  if (egg && fedCount % FEEDS_PER_EGG === 0) { egg.hatching = 1.6; }
+  updateHud();
+}
+
+function hatch() {
+  const d = makeDino(egg.slot);
+  d.grow = 0.25; d.happy = 3; d.want = pick(d.T.diet);
+  const s = SLOTS[egg.slot];
+  burst(s.x, s.y - 40, 'star', 18); burst(s.x, s.y - 40, 'shell', 12);
+  SFX.hatch();
+  stars += 5;
+  banner(`🥚 Crack! A baby <b>${d.T.name}</b> called <b>${d.pet}</b> hatched! ⭐+5`);
+  nextSlot++; setupEgg();
+  if (!egg && !champion) {
+    champion = true;
+    setTimeout(() => { banner('🏆 WOW! All 10 dinosaurs are here! You are a DINO KEEPER CHAMPION! 🏆', 5000); burst(600, 300, 'star', 50); burst(600, 300, 'heart', 40); SFX.hatch(); }, 3000);
+  }
+  updateHud();
+}
+
+// ---------------------------------------------------------------- input
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase())) e.preventDefault();
+  const n = parseInt(e.key); if (n >= 1 && n <= KIDS.length && started) switchTo(n - 1);
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+function worldPoint(e) {
+  const r = canvas.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
+}
+canvas.addEventListener('pointerdown', e => {
+  if (!started) return; ac();
+  const [x, y] = worldPoint(e);
+  // Levi?
+  if (Math.hypot(x - cat.x, y - (cat.y - 18)) < 34) {
+    cat.meow = 0.8; cat.sleep = 0; SFX.meow(); say(cat, pick(['Meow!', 'Mrrrow!', 'Purrrr!', 'Meow meow!', 'Mew!']), 1.6); burst(cat.x, cat.y - 40, 'heart', 5); return;
+  }
+  // a station?
+  for (const s of STATIONS) if (Math.abs(x - s.x) < s.w / 2 && Math.abs(y - s.y) < s.h / 2) { player.tx = s.x + 20; player.ty = s.y + 18; SFX.tap(); return; }
+  // a dino?
+  for (const d of dinos) {
+    if (d.grow < 1) continue;
+    const top = d.T.kind === 'ptero' ? d.y - 160 : d.y - 150 * d.T.scale;
+    if (Math.abs(x - d.x) < 85 && y > top && y < d.y + 15) { player.tx = d.x - 95; player.ty = d.y - 5; SFX.tap(); return; }
+  }
+  player.tx = x; player.ty = y; SFX.tap();
+});
+
+function switchTo(i) {
+  if (player === kids[i]) return;
+  if (player) { player.isPlayer = false; player.tx = null; }
+  player = kids[i]; player.isPlayer = true; player.tx = null;
+  say(player, pick([`It's me, ${player.name}!`, "My turn!", "Let's feed dinos!", "Hi everyone!"]), 2);
+  player.wave = 1.2;
+  document.querySelectorAll('.kidbtn').forEach((b, j) => b.classList.toggle('active', j === i));
+}
+
+// ---------------------------------------------------------------- update
+function moveToward(e, tx, ty, speed, dt) {
+  const dx = tx - e.x, dy = ty - e.y, dist = Math.hypot(dx, dy);
+  if (dist < 4) { e.moving = false; return true; }
+  const st = Math.min(dist, speed * dt);
+  e.x += dx / dist * st; e.y += dy / dist * st; e.moving = true;
+  if (Math.abs(dx) > 2) e.face = dx > 0 ? 1 : -1;
+  return false;
+}
+
+function update(dt, t) {
+  // --- player keyboard
+  let kx = 0, ky = 0;
+  if (keys['arrowleft'] || keys['a']) kx -= 1; if (keys['arrowright'] || keys['d']) kx += 1;
+  if (keys['arrowup'] || keys['w']) ky -= 1; if (keys['arrowdown'] || keys['s']) ky += 1;
+  if (player && (kx || ky)) {
+    const l = Math.hypot(kx, ky); player.x += kx / l * 260 * dt; player.y += ky / l * 260 * dt;
+    if (kx) player.face = kx > 0 ? 1 : -1; player.moving = true; player.tx = null;
+  } else if (player && player.tx != null) {
+    if (moveToward(player, player.tx, player.ty, 260, dt)) player.tx = null;
+  } else if (player) player.moving = false;
+
+  // --- kids
+  for (const k of kids) {
+    k.x = clamp(k.x, 20, W - 20); k.y = clamp(k.y, 235, H - 8);
+    if (k.moving) k.phase += dt * 14;
+    if (k.wave > 0) k.wave -= dt;
+    // pick up food at stations
+    for (const s of STATIONS) {
+      if (Math.abs(k.x - s.x) < s.w / 2 + 10 && Math.abs(k.y - s.y) < s.h / 2 + 14) {
+        if (k.isPlayer && k.carrying !== s.food) {
+          k.carrying = s.food; SFX.pickup(); burst(k.x, k.y - 95, 'star', 4);
+          say(k, pick([`Got a ${FOODS[s.food].toLowerCase()}!`, `${FOODS[s.food]}! Who wants it?`, `One ${FOODS[s.food].toLowerCase()}, coming up!`]), 1.8);
+        }
+      }
+    }
+    // feed nearby dinos
+    if (k.carrying) {
+      for (const d of dinos) {
+        if (d.grow < 1 || d.fly > 0) continue;
+        const near = Math.abs(k.x - d.x) < 120 && Math.abs(k.y - d.y) < 70;
+        if (!near) continue;
+        if (d.want === k.carrying && d.happy <= 0) { feed(k, d); break; }
+        else if (k.isPlayer && d.noCool <= 0 && d.happy <= 0 && d.want) {
+          d.noCool = 2.5; d.shake = 0.5; SFX.no();
+          say(d, pick([`No thanks! I want ${FOODS[d.want].toLowerCase()}!`, `Hmm... I'd like ${FOODS[d.want].toLowerCase()} please!`, `Not that one! ${FOODS[d.want]}!`]), 2.2);
+        }
+      }
+    }
+    // NPC friends
+    if (!k.isPlayer) {
+      k.wanderT -= dt; k.sayT -= dt;
+      if (k.carrying) {
+        const target = dinos.find(d => d.want === k.carrying && d.happy <= 0 && d.grow >= 1 && d.fly <= 0);
+        if (target) { k.tx = target.x - 95; k.ty = target.y - 5; }
+      }
+      if (k.tx == null && k.wanderT <= 0) { k.tx = rand(180, 1100); k.ty = rand(250, 700); k.wanderT = rand(3, 7); }
+      if (k.tx != null && moveToward(k, k.tx, k.ty, 120, dt)) { k.tx = null; if (Math.random() < 0.3) k.wave = 1; }
+      if (k.sayT <= 0) {
+        k.sayT = rand(9, 18);
+        say(k, pick(['Dinos are awesome!', 'Look at that one!', 'Hi Levi!', 'This is so fun!', 'RAWR!', 'I love dinosaurs!', 'Wheee!', 'Can I pet one?']), 2.2);
+      }
+    }
+  }
+
+  // --- Levi
+  cat.meow = Math.max(0, cat.meow - dt);
+  if (player) {
+    const tx = player.x - player.face * 45, ty = player.y + 12;
+    const dist = Math.hypot(tx - cat.x, ty - cat.y);
+    if (dist > 30) { cat.sleep = 0; cat.idle = 0; moveToward(cat, tx, ty, dist > 150 ? 300 : 200, dt); }
+    else { cat.moving = false; cat.idle += dt; if (cat.idle > 9 && cat.sleep <= 0) { cat.sleep = 1; say(cat, 'Zzz...', 1.5); } }
+    cat.x = clamp(cat.x, 20, W - 20); cat.y = clamp(cat.y, 240, H - 6);
+  }
+  cat.sayT -= dt;
+  if (cat.sayT <= 0) { cat.sayT = rand(12, 22); if (cat.sleep <= 0) { say(cat, pick(['Meow!', 'Mrrp?', 'Purr...', 'Meow meow!']), 1.5); cat.meow = 0.5; } }
+
+  // --- dinos
+  for (const d of dinos) {
+    if (d.grow < 1) d.grow = Math.min(1, d.grow + dt * 0.5);
+    d.chomp = Math.max(0, d.chomp - dt); d.shake = Math.max(0, d.shake - dt); d.noCool = Math.max(0, d.noCool - dt);
+    d.blinkT -= dt; if (d.blinkT <= 0) { d.blink = 0.15; d.blinkT = rand(2, 5); } d.blink = Math.max(0, d.blink - dt);
+    if (d.fly > 0) { const before = pteroPos(d)[0]; d.fly -= dt; const after = pteroPos(d)[0]; if (Math.abs(after - before) > 0.1) d.face = after > before ? 1 : -1; if (d.fly <= 0) d.face = -1; }
+    if (d.happy > 0) {
+      d.happy -= dt;
+      if (Math.random() < dt * 2) { const [hx, hy] = dinoHead(d); particles.push({ x: hx + rand(-20, 20), y: hy - 10, vx: rand(-20, 20), vy: rand(-80, -40), life: 1.2, kind: 'heart', rot: 0, s: 0.7 }); }
+      if (d.happy <= 0) {
+        const opts = d.T.diet.length > 1 ? d.T.diet.filter(f => f !== d.last) : d.T.diet;
+        d.want = pick(opts); d.last = d.want;
+        say(d, pick(["I'm hungry!", 'Tummy rumbling!', 'Food please!', 'Snack time!']), 1.8);
+      }
+    }
+    d.roarT -= dt;
+    if (d.roarT <= 0) { d.roarT = rand(18, 40); if (d.happy <= 0 && d.fly <= 0) { say(d, d.T.kind === 'ptero' ? 'SQUAWK!' : 'ROAAAR!', 1.4); if (Math.random() < 0.4) SFX.roar(); } }
+  }
+
+  // --- egg
+  if (egg) {
+    egg.wobble += dt * (2 + (fedCount % FEEDS_PER_EGG) * 3);
+    if (egg.hatching > 0) { egg.hatching -= dt; egg.wobble += dt * 20; if (egg.hatching <= 0) hatch(); }
+  }
+
+  // --- fx
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.rot += dt * 4;
+    if (p.kind === 'heart') p.vy -= 200 * dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = floaters.length - 1; i >= 0; i--) { floaters[i].life -= dt; floaters[i].y -= 40 * dt; if (floaters[i].life <= 0) floaters.splice(i, 1); }
+  for (let i = speech.length - 1; i >= 0; i--) { speech[i].life -= dt; if (speech[i].life <= 0) speech.splice(i, 1); }
+  for (const c of clouds) { c.x += c.v * dt; if (c.x > W + 120) c.x = -150; }
+  if (Math.random() < dt * 2.5) smoke.push({ x: 860 + rand(-6, 6), y: 92, r: rand(8, 14), life: 3 });
+  for (let i = smoke.length - 1; i >= 0; i--) { const s = smoke[i]; s.life -= dt; s.y -= 18 * dt; s.x += 10 * dt; s.r += 5 * dt; if (s.life <= 0) smoke.splice(i, 1); }
+}
+
+// ---------------------------------------------------------------- render
+function drawBackground(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, 220);
+  g.addColorStop(0, '#7fd3ff'); g.addColorStop(1, '#d9f6ff');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 220);
+  // sun
+  ctx.save(); ctx.translate(90, 70); ctx.rotate(t * 0.2);
+  ctx.fillStyle = '#ffe14d'; for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.fillRect(40, -4, 18, 8); }
+  ctx.restore(); ell(90, 70, 38, 38, 0, '#ffe14d', true, 3);
+  ell(78, 64, 4, 5, 0, OUT, false); ell(102, 64, 4, 5, 0, OUT, false);
+  ctx.beginPath(); ctx.arc(90, 74, 14, 0.2 * Math.PI, 0.8 * Math.PI); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+  // clouds
+  for (const c of clouds) { ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s); for (const [x, y, r] of [[0, 0, 24], [26, -10, 28], [54, 0, 22], [26, 8, 22]]) ell(x, y, r, r * 0.8, 0, '#fff', false); ctx.restore(); }
+  // mountains
+  poly([[0, 220], [120, 120], [220, 200], [330, 110], [470, 220]], '#9ab6d8', false);
+  poly([[980, 220], [1080, 130], [1200, 190], [1200, 220]], '#9ab6d8', false);
+  // volcano
+  poly([[700, 222], [835, 95], [885, 95], [1020, 222]], '#8a5a44', true, 3);
+  poly([[835, 95], [885, 95], [875, 122], [860, 112], [848, 128]], '#ff6a2a', true, 2.5);
+  for (const s of smoke) { ctx.globalAlpha = Math.min(0.75, s.life / 3); ell(s.x, s.y, s.r, s.r, 0, '#e8e2e0', false); }
+  ctx.globalAlpha = 1;
+  // palm trees
+  for (const [px, ph] of [[480, 1], [640, 0.8], [1140, 0.9]]) {
+    ctx.save(); ctx.translate(px, 222); ctx.scale(ph, ph);
+    fatLine([[0, 0], [8, -50], [-4, -100]], 10, '#a8743f');
+    for (let i = 0; i < 5; i++) { ctx.save(); ctx.translate(-4, -100); ctx.rotate(-2.6 + i * 0.6 + Math.sin(t + i) * 0.05); ell(26, 0, 30, 8, 0, '#3fae49', true, 2.5); ctx.restore(); }
+    ctx.restore();
+  }
+  // ground
+  const gg = ctx.createLinearGradient(0, 210, 0, H);
+  gg.addColorStop(0, '#9be564'); gg.addColorStop(1, '#5fbf4a');
+  ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(0, 222);
+  for (let x = 0; x <= W; x += 40) ctx.lineTo(x, 218 + Math.sin(x * 0.03) * 5);
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+  // dirt paths
+  ctx.globalAlpha = 0.35; ctx.fillStyle = '#e8c27a';
+  ctx.beginPath(); ctx.ellipse(650, 505, 520, 38, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(190, 470, 40, 240, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+  // flowers
+  for (const f of flowers) {
+    if (f.k === 'g') { ctx.lineWidth = 2; ctx.strokeStyle = '#3c8a2c'; ctx.beginPath(); ctx.moveTo(f.x - 4, f.y); ctx.lineTo(f.x - 6, f.y - 8); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x, f.y - 10); ctx.moveTo(f.x + 4, f.y); ctx.lineTo(f.x + 6, f.y - 8); ctx.stroke(); }
+    else { for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; ell(f.x + Math.cos(a) * 4, f.y + Math.sin(a) * 4, 3, 3, 0, f.c, false); } ell(f.x, f.y, 2.2, 2.2, 0, '#ffb300', false); }
+  }
+}
+
+function drawStation(s, t) {
+  const x = s.x - s.w / 2, y = s.y - s.h / 2;
+  const soil = s.food === 'chicken' || s.food === 'sheep' ? '#c8e89a' : '#a0703f';
+  rr(x, y, s.w, s.h, 12, soil, true, 3);
+  // fence
+  ctx.lineWidth = 3; ctx.strokeStyle = '#8a5a2b';
+  for (let i = 0; i <= 6; i++) { const fx = x + 6 + i * (s.w - 12) / 6; ctx.beginPath(); ctx.moveTo(fx, y + s.h - 2); ctx.lineTo(fx, y + s.h - 18); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(x + 4, y + s.h - 12); ctx.lineTo(x + s.w - 4, y + s.h - 12); ctx.stroke();
+  if (s.food === 'chicken') {
+    poly([[x + 8, y + 40], [x + 8, y + 16], [x + 26, y + 2], [x + 44, y + 16], [x + 44, y + 40]], '#e5533d', true, 2.5);
+    rr(x + 20, y + 24, 12, 16, 3, '#6d3a1a', true, 2);
+    for (let i = 0; i < 3; i++) drawFood('chicken', x + 66 + i * 26, y + 28 + Math.sin(t * 6 + i * 2) * 2, 0.8);
+  } else if (s.food === 'sheep') {
+    for (let i = 0; i < 3; i++) drawFood('sheep', x + 28 + i * 40, y + 30 + Math.sin(t * 3 + i) * 1.5, 0.85);
+  } else {
+    for (let i = 0; i < 4; i++) drawFood(s.food, x + 22 + i * 32, y + 30, 0.75);
+  }
+  text(s.name, s.x, y - 2, 14, '#fff');
+}
+
+function drawEgg(t) {
+  if (!egg) return;
+  const s = SLOTS[egg.slot];
+  const w = Math.sin(egg.wobble) * (egg.hatching > 0 ? 0.3 : 0.08 + (fedCount % FEEDS_PER_EGG) * 0.06);
+  ctx.save(); ctx.translate(s.x, s.y);
+  ctx.globalAlpha = 0.2; ell(0, 2, 40, 8, 0, '#000', false); ctx.globalAlpha = 1;
+  // nest
+  ell(0, -8, 48, 14, 0, '#c89a52');
+  ctx.rotate(w);
+  ell(0, -42, 28, 36, 0, '#fff6dc');
+  ell(-10, -55, 6, 5, 0, '#8fd3ff', false); ell(10, -35, 7, 5, 0, '#ff9bc8', false); ell(-6, -25, 5, 4, 0, '#b6ec84', false); ell(12, -60, 4, 3, 0, '#ffd34d', false);
+  const cracks = egg.hatching > 0 ? 3 : (fedCount % FEEDS_PER_EGG);
+  ctx.lineWidth = 2.5; ctx.strokeStyle = OUT;
+  if (cracks >= 1) { ctx.beginPath(); ctx.moveTo(-20, -48); ctx.lineTo(-10, -40); ctx.lineTo(-2, -50); ctx.stroke(); }
+  if (cracks >= 2) { ctx.beginPath(); ctx.moveTo(-2, -50); ctx.lineTo(8, -42); ctx.lineTo(20, -50); ctx.stroke(); }
+  if (cracks >= 3) { ctx.beginPath(); ctx.moveTo(-24, -30); ctx.lineTo(-14, -36); ctx.lineTo(-20, -45); ctx.stroke(); }
+  ctx.restore();
+  const left = FEEDS_PER_EGG - (fedCount % FEEDS_PER_EGG);
+  text(egg.hatching > 0 ? 'Hatching!' : `Feed ${left} more!`, s.x, s.y + 14, 15, '#fff');
+}
+
+function drawSpeech(t) {
+  for (const sp of speech) {
+    let x, y;
+    const w = sp.who;
+    if (w === cat) { x = cat.x; y = cat.y - 55; }
+    else if (w.T) { const [hx, hy] = dinoHead(w); x = hx; y = hy - (w.want && w.happy <= 0 ? 85 : 40); }
+    else { x = w.x; y = w.y - (w.carrying ? 140 : 110); }
+    y = Math.max(30, y);
+    ctx.font = 'bold 16px "Comic Sans MS", "Chalkboard SE", sans-serif';
+    const tw = ctx.measureText(sp.str).width + 22;
+    x = clamp(x, tw / 2 + 4, W - tw / 2 - 4);
+    ctx.globalAlpha = Math.min(1, sp.life * 4);
+    rr(x - tw / 2, y - 16, tw, 30, 14, '#fff', true, 3);
+    text(sp.str, x, y - 1, 16, '#3b2a14', null);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function render(t) {
+  drawBackground(t);
+  for (const s of STATIONS) drawStation(s, t);
+
+  // sort everything that stands on the ground by y
+  const items = [];
+  for (const d of dinos) items.push({ y: d.y, f: () => drawDino(d, t) });
+  for (const k of kids) items.push({ y: k.y, f: () => {
+    drawKid(k, k.x, k.y, k.phase, k.moving, k.carrying, 1, k.wave);
+    text(k.name, k.x, k.y + 14, 14, k.isPlayer ? '#ffe14d' : '#fff');
+    if (k.isPlayer) { const a = Math.sin(t * 6) * 4; poly([[k.x - 8, k.y - 128 - a - (k.carrying ? 30 : 0)], [k.x + 8, k.y - 128 - a - (k.carrying ? 30 : 0)], [k.x, k.y - 116 - a - (k.carrying ? 30 : 0)]], '#ffe14d', true, 2.5); }
+  } });
+  items.push({ y: cat.y, f: () => drawCat(cat, t) });
+  if (egg) { const s = SLOTS[egg.slot]; items.push({ y: s.y, f: () => drawEgg(t) }); }
+  items.sort((a, b) => a.y - b.y);
+  for (const it of items) it.f();
+
+  // dino names
+  for (const d of dinos) {
+    if (d.grow < 1) continue;
+    text(`${d.pet} the ${d.T.name}`, d.x, d.y + 18, 13, '#fff');
+  }
+  // player's tap target
+  if (player && player.tx != null) { ctx.globalAlpha = 0.6; ell(player.tx, player.ty, 12 + Math.sin(t * 8) * 3, 5, 0, null, true, 3); ctx.globalAlpha = 1; }
+
+  for (const d of dinos) drawBubble(d, t);
+
+  for (const p of particles) {
+    ctx.globalAlpha = clamp(p.life, 0, 1);
+    if (p.kind === 'heart') heart(p.x, p.y, p.s);
+    else if (p.kind === 'star') star(p.x, p.y, 9 * p.s, '#ffd34d', p.rot);
+    else if (p.kind === 'shell') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); poly([[-7, -5], [7, -6], [3, 6], [-5, 5]], '#fff6dc', true, 2); ctx.restore(); }
+  }
+  ctx.globalAlpha = 1;
+  for (const f of floaters) { ctx.globalAlpha = clamp(f.life / f.max * 2, 0, 1); const sc = 1 + (1 - f.life / f.max) * 0.3; text(f.str, f.x, f.y, f.size * sc, f.color); }
+  ctx.globalAlpha = 1;
+  drawSpeech(t);
+}
+
+// ---------------------------------------------------------------- start screen + kid buttons
+let started = false;
+function iconFor(k, size) {
+  const c = document.createElement('canvas'); c.width = size * 2; c.height = size * 2;
+  const g = c.getContext('2d');
+  drawOn(g, () => { g.scale(size * 2 / 60, size * 2 / 60); drawKid({ ...k, face: 1 }, 30, 112, 0, false, null, 1.15); });
+  return c;
+}
+let ctxStack = [];
+function drawOn(g, fn) { ctxStack.push(ctx); ctx = g; try { fn(); } finally { ctx = ctxStack.pop(); } }
+
+const kidbar = document.getElementById('kidbar'), pickDiv = document.getElementById('pick');
+KIDS.forEach((k, i) => {
+  const b = document.createElement('button'); b.className = 'kidbtn';
+  b.appendChild(iconFor(k, 34)); b.appendChild(document.createTextNode(k.name));
+  b.onclick = () => { ac(); switchTo(i); }; kidbar.appendChild(b);
+  const p = document.createElement('button'); p.className = 'pickbtn';
+  p.appendChild(iconFor(k, 80)); p.appendChild(document.createTextNode(k.name));
+  p.onclick = () => { ac(); document.getElementById('start').style.display = 'none'; started = true; switchTo(i); banner(`Hi ${k.name}! The dinos are hungry. Let's go! 🦖`); }; pickDiv.appendChild(p);
+});
+// little Levi button too
+const lb = document.createElement('button'); lb.className = 'kidbtn';
+const lc = document.createElement('canvas'); lc.width = 68; lc.height = 68;
+drawOn(lc.getContext('2d'), () => { ctx.scale(68 / 60, 68 / 60); drawCat({ x: 26, y: 50, face: 1, moving: false, meow: 0, sleep: 0 }, 0); });
+lb.appendChild(lc); lb.appendChild(document.createTextNode('Levi'));
+lb.onclick = () => { ac(); cat.meow = 0.8; cat.sleep = 0; SFX.meow(); say(cat, pick(['Meow!', 'Purrrr!', 'Mrrp!']), 1.6); burst(cat.x, cat.y - 40, 'heart', 5); };
+kidbar.appendChild(lb);
+
+document.getElementById('mute').onclick = e => { muted = !muted; e.target.textContent = muted ? '🔇' : '🔊'; };
+document.getElementById('help').onclick = () => { document.getElementById('start').style.display = 'flex'; started = false; };
+
+// ---------------------------------------------------------------- loop
+resize(); updateHud();
+let last = performance.now(), time = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
+  if (started && player) update(dt, time);
+  else { for (const c of clouds) { c.x += c.v * dt; if (c.x > W + 120) c.x = -150; } }
+  ctx.clearRect(0, 0, W, H);
+  render(time);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
